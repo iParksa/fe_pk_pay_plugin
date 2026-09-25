@@ -4,6 +4,8 @@ import 'package:pay_platform_interface/core/payment_configuration.dart';
 import 'package:pay_platform_interface/core/payment_item.dart';
 import 'package:pay_platform_interface/pay_platform_interface.dart';
 import 'dart:js' as js;
+// En Flutter 3.47 el analizador ya no ve allowInterop desde dart:js: JsFunction.withThis hace lo mismo
+// (el primer argumento es el this de JavaScript, que no se usa).
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:dio/dio.dart';
 import 'dart:convert';
@@ -107,14 +109,14 @@ class PayWebPlugin extends PayPlatform {
 
         //Handle the promise using `.then()` in Dart
         jsPromise.callMethod('then', [
-          js.allowInterop((result) {
+          js.JsFunction.withThis((_, result) {
             completer.complete(result['result'] == true);
           }),
         ]);
 
         // Optionally, you can handle rejection using `.catch()`
         jsPromise.callMethod('catch', [
-          js.allowInterop((error) {
+          js.JsFunction.withThis((_, error) {
             debugPrint("Promise rejected with error: $error");
             completer.complete(false);
           }),
@@ -184,7 +186,7 @@ class PayWebPlugin extends PayPlatform {
       Completer<Map<String, dynamic>> completer = Completer<Map<String, dynamic>>();
 
       jsPromise.callMethod('then', [
-        js.allowInterop((paymentData) {
+        js.JsFunction.withThis((_, paymentData) {
           final result = _convertJsObjectToDart(paymentData as js.JsObject);
           debugPrint(result.toString());
           completer.complete(Map<String, dynamic>.from(result));
@@ -192,7 +194,7 @@ class PayWebPlugin extends PayPlatform {
       ]);
 
       jsPromise.callMethod('catch', [
-        js.allowInterop((error) {
+        js.JsFunction.withThis((_, error) {
           debugPrint("Payment data request failed: $error");
           completer.completeError(error as Object);
         }),
@@ -240,7 +242,7 @@ class PayWebPlugin extends PayPlatform {
       Completer<Map<String, dynamic>> completer = Completer<Map<String, dynamic>>();
 
       // Add event handlers
-      session['onvalidatemerchant'] = js.allowInterop((event) async {
+      session['onvalidatemerchant'] = js.JsFunction.withThis((_, event) async {
         try {
           final validationUrl = js.JsObject.fromBrowserObject(event as js.JsObject)['validationURL'] as String?;
           final merchantSession = await _validateMerchant(paymentRequest, validationUrl);
@@ -251,7 +253,7 @@ class PayWebPlugin extends PayPlatform {
           completer.completeError(Exception('Merchant validation failed: $error'));
         }
       });
-      session['onpaymentauthorized'] = js.allowInterop((event) async {
+      session['onpaymentauthorized'] = js.JsFunction.withThis((_, event) async {
         try {
           debugPrint('onpaymentauthorized event triggered');
           final result = js.JsObject.jsify({'status': session['STATUS_SUCCESS']});
@@ -271,7 +273,7 @@ class PayWebPlugin extends PayPlatform {
         }
       });
 
-      session['oncancel'] = js.allowInterop((event) {
+      session['oncancel'] = js.JsFunction.withThis((_, event) {
         debugPrint('Apple Pay session was cancelled by the user.');
         completer.completeError(Exception('Payment cancelled by user'));
       });
