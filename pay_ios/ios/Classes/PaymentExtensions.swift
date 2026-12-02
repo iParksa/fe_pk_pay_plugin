@@ -37,11 +37,12 @@ extension PKPaymentMethod {
 
   /// Creates a `Dictionary` representation of the `PKPaymentMethod` object.
   public func toDictionary() -> [String: Any] {
-    return [
+    let dict: [String: Any?] = [
       "displayName": displayName,
       "network": network?.rawValue,
       "type": type.rawValue
-    ].compactMapValues { $0 }
+    ]
+    return dict.compactMapValues { $0 }
   }
 }
 
@@ -50,12 +51,13 @@ extension PKContact {
 
   /// Creates a `Dictionary` representation of the `PKContact` object.
   public func toDictionary() -> [String: Any] {
-    return [
-      "name": name?.toDictionary() as Any?,
+    let dict: [String: Any?] = [
+      "name": name?.toDictionary(),
       "emailAddress": emailAddress,
       "phoneNumber": phoneNumber?.stringValue,
       "postalAddress": postalAddress?.toDictionary()
-    ].compactMapValues { $0 }
+    ]
+    return dict.compactMapValues { $0 }
   }
 }
 
@@ -64,7 +66,7 @@ extension PersonNameComponents {
 
   /// Creates a `Dictionary` representation of the `PersonNameComponents` object.
   public func toDictionary() -> [String: Any]? {
-    let dict = [
+    let dict: [String: Any?] = [
       "namePrefix": namePrefix,
       "givenName": givenName,
       "middleName": middleName,
@@ -72,9 +74,10 @@ extension PersonNameComponents {
       "nameSuffix": nameSuffix,
       "nickname": nickname,
       "phoneticRepresentation": phoneticRepresentation?.toDictionary(),
-    ].compactMapValues { $0 }
+    ]
+    let valores = dict.compactMapValues { $0 }
 
-    return !dict.isEmpty ? dict : nil
+    return !valores.isEmpty ? valores : nil
   }
 }
 
