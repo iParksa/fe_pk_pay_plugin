@@ -93,17 +93,37 @@ abstract class PayButton extends StatefulWidget {
   /// function if set, and initiates the payment process with the [paymentItems]
   /// specified.
   VoidCallback _defaultOnPressed(Future<bool> Function()? onPressed, List<PaymentItem> paymentItems) {
-    return () async {
-      bool ok = onPressed == null ? true : (await onPressed());
-      if (!ok) return;
+    _validar = () async => onPressed == null ? true : await onPressed();
+    _abrir = () async {
+      if (!_onPaymentStarted()) return;
       try {
         final result = await _payClient.showPaymentSelector(buttonProvider, paymentItems);
         if (_collectPaymentResultSynchronously) _deliverPaymentResult(result);
       } catch (error) {
+        _onPaymentNotOpened();
         _deliverError(error);
       }
     };
+    // La vista nativa se queda con el callback del primer widget: valida y paga el actual, que se
+    // vuelve a buscar tras validar por si el importe ha cambiado mientras tanto
+    return () async {
+      final PayButton? boton = _botonActual;
+      if (boton == null || !(await boton._validar())) return;
+      await _botonActual?._abrir();
+    };
   }
+
+  late final Future<bool> Function() _validar;
+  late final Future<void> Function() _abrir;
+
+  /// El widget que tiene ahora el botón, con su importe y sus callbacks al día. Nulo si ya no está.
+  PayButton? get _botonActual => this;
+
+  /// Justo antes de abrir el selector de pago, para saber qué botón lo pidió. Con false no se abre.
+  bool _onPaymentStarted() => true;
+
+  /// El selector no ha llegado a abrirse.
+  void _onPaymentNotOpened() {}
 
   void _deliverPaymentResult(Map<String, dynamic> result) {
     onPaymentResult?.call(result);
