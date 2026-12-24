@@ -175,10 +175,9 @@ class GooglePayHandler(private val activity: Activity) : PluginRegistry.Activity
             when (resultCode) {
 
                 // The request ran successfully. Process the result.
+                // Siempre se contesta: la app espera una respuesta por cada hoja abierta
                 Activity.RESULT_OK -> {
-                    data?.let { intent ->
-                        PaymentData.getFromIntent(intent).let(::handlePaymentSuccess)
-                    }
+                    handlePaymentSuccess(data?.let { intent -> PaymentData.getFromIntent(intent) })
                     true
                 }
 
@@ -190,13 +189,17 @@ class GooglePayHandler(private val activity: Activity) : PluginRegistry.Activity
                 }
 
                 AutoResolveHelper.RESULT_ERROR -> {
-                    AutoResolveHelper.getStatusFromIntent(data)?.let { status ->
-                        handleError(status.statusCode)
-                    }
+                    handleError(
+                        AutoResolveHelper.getStatusFromIntent(data)?.statusCode
+                            ?: CommonStatusCodes.INTERNAL_ERROR
+                    )
                     true
                 }
 
-                else -> false
+                else -> {
+                    handleError(CommonStatusCodes.INTERNAL_ERROR)
+                    true
+                }
             }
         }
 
